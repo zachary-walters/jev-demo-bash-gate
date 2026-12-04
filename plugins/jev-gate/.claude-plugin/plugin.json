@@ -1,0 +1,22 @@
+{
+  "name": "jev-gate",
+  "displayName": "Jev Bash Gate",
+  "version": "0.1.0",
+  "description": "Gates Bash tool calls with the Jev classifier: blocks irreversible commands, asks on uncertain ones, fails closed. Off until JEV_GATE=on.",
+  "author": {
+    "name": "Zach Walters"
+  },
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Vercel AI Gateway API key",
+      "description": "Used to call Jev. Optional if VERCEL_AI_GATEWAY_API_KEY is set in the environment or in the project's .env.",
+      "sensitive": true
+    }
+  },
+  "network": {
+    "hosts": [
+      "ai-gateway.vercel.sh"
+    ]
+  }
+}

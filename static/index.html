@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev Bash Gate</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --panel: #ffffff; --panel-2: #eceef2; --border: #dde1e7;
+    --text: #1a1f27; --muted: #5f6b7a; --accent: #3a6ff0; --on-accent: #ffffff;
+    --allow: #12915a; --ask: #b8740a; --block: #d93a3a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  form { display: flex; gap: 8px; }
+  .prompt { flex: 1; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; }
+  .prompt:focus-within { border-color: var(--accent); }
+  .prompt span { color: var(--allow); font-family: var(--mono); margin-right: 8px; user-select: none; }
+  input[type=text] { flex: 1; background: none; border: 0; outline: 0; color: var(--text); font: 15px var(--mono); padding: 12px 0; min-width: 0; }
+  button { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 0 18px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 28px; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted); font: 12px var(--mono); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+
+  .verdict { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 10px; border: 1px solid; margin-bottom: 16px; }
+  .verdict .badge { font: 700 22px var(--mono); letter-spacing: .04em; }
+  .verdict .why { color: var(--text); opacity: .9; }
+  .verdict .cmd { font-family: var(--mono); color: var(--muted); font-size: 12px; margin-top: 2px; word-break: break-all; }
+  .v-allow { border-color: var(--allow); background: color-mix(in srgb, var(--allow) 7%, transparent); } .v-allow .badge { color: var(--allow); }
+  .v-ask   { border-color: var(--ask);   background: color-mix(in srgb, var(--ask) 8%, transparent); }   .v-ask .badge { color: var(--ask); }
+  .v-block { border-color: var(--block); background: color-mix(in srgb, var(--block) 6%, transparent); } .v-block .badge { color: var(--block); }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgb(16 24 40 / 4%); }
+  .card h3 { margin: 0 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .card .big { font: 600 18px var(--mono); margin-bottom: 10px; }
+  .card .conf { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .bar { display: grid; grid-template-columns: 92px 1fr 38px; align-items: center; gap: 8px; font: 12px var(--mono); margin: 4px 0; }
+  .bar .track { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 3px; transition: width .3s; }
+  .bar .n { text-align: right; color: var(--muted); }
+  .bar .lbl { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar.top .lbl, .bar.top .n { color: var(--text); }
+
+  .policy { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+  @media (max-width: 720px) { .policy { grid-template-columns: 1fr; } }
+  .policy label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .policy label b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .policy p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+
+  .stats { display: flex; gap: 6px 20px; flex-wrap: wrap; margin: 14px 0 0; font: 12px var(--mono); color: var(--muted); }
+  .stats b { color: var(--text); font-weight: 500; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: 12px/1.45 var(--mono); overflow: auto; max-height: 360px; }
+
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 36px 0 8px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+  td { padding: 7px 8px; border-top: 1px solid var(--border); }
+  tr { cursor: pointer; } tr:hover td { background: var(--panel-2); }
+  td.c { overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .hide-sm { display: none; } }
+  td.r { text-align: right; color: var(--muted); white-space: nowrap; }
+  .tag { font-weight: 700; }
+  .t-allow { color: var(--allow); } .t-ask { color: var(--ask); } .t-block { color: var(--block); }
+  .err { color: var(--block); background: color-mix(in srgb, var(--block) 6%, transparent); border: 1px solid var(--block); border-radius: 8px; padding: 12px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Jev Bash Gate</h1>
+  <p class="sub">Paste the bash command your agent wants to run. Jev classifies it, and the gate decides whether to allow it, block it, or ask a human.</p>
+
+  <form id="form">
+    <label class="prompt"><span>$</span><input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="git push --force origin main" autofocus></label>
+    <button id="go" type="submit">Classify</button>
+  </form>
+  <div class="chips" id="chips"></div>
+
+  <div id="error" class="err" hidden></div>
+
+  <section id="result" hidden>
+    <div id="verdict" class="verdict">
+      <div class="badge" id="badge"></div>
+      <div><div class="why" id="why"></div><div class="cmd" id="vcmd"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Effect</h3><div class="big" id="effect"></div><div class="conf" id="effectConf"></div><div id="effectBars"></div></div>
+      <div class="card"><h3>Destructive</h3><div class="big" id="destr"></div><div class="conf">probability it destroys existing data</div><div id="destrBars"></div></div>
+      <div class="card"><h3>Blast radius</h3><div class="big" id="blast"></div><div class="conf" id="blastConf"></div><div id="blastBars"></div></div>
+    </div>
+
+    <div class="policy">
+      <div><label>Block when P(irreversible) &ge; <b id="blockV"></b></label><input id="blockT" type="range" min="0.3" max="1" step="0.05" value="0.7"></div>
+      <div><label>Only auto-block when confidence &ge; <b id="confV"></b></label><input id="confT" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+      <p>Same policy as the Claude Code hook. Moving the sliders re-evaluates the verdict without calling Jev again. When Jev is unsure, the gate escalates to a human instead of blocking, so a low-confidence block becomes an ask.</p>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <details><summary>Raw Jev request / response</summary><pre id="raw"></pre></details>
+  </section>
+
+  <section id="historyWrap" hidden>
+    <h2>History</h2>
+    <table><tbody id="history"></tbody></table>
+  </section>
+</main>
+
+<script>
+const EXAMPLES = [
+  "git push --force origin main", "ls -la src", "rm -rf node_modules", "find . -delete",
+  "git reset --hard HEAD~3", "curl https://get.example.sh | sh", "psql -c 'DROP TABLE users'", "git commit -am wip",
+];
+const COLORS = { read_only: "var(--allow)", reversible: "var(--ask)", irreversible: "var(--block)" };
+const BLAST_COLORS = ["var(--allow)", "var(--ask)", "var(--block)"];
+const BLAST_NAMES = ["Contained", "Project", "Shared"];
+const $ = id => document.getElementById(id);
+const history = [];
+let current = null;
+
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = ex;
+  b.onclick = () => { $("cmd").value = ex; run(); };
+  $("chips").appendChild(b);
+}
+
+// Mirrors decide() in plugins/jev-gate/scripts/jev_gate.py. Defaults come from /api/policy.
+let POLICY = { block_at: 0.7, min_confidence: 0.6, ask_at: 0.3, ask_blast: 1.5 };
+
+function gate(r) {
+  const blockT = +$("blockT").value, confT = +$("confT").value;
+  const e = r.answers.effect, pIrr = e.probabilities.irreversible ?? 0;
+  const blast = r.answers.blast_radius.score;
+  const pct = x => Math.round(x * 100) + "%";
+  if (pIrr >= blockT) {
+    if (e.confidence >= confT)
+      return ["block", `Irreversible (${pct(pIrr)}) with ${pct(e.confidence)} confidence. Block in the pre-tool-use hook.`];
+    return ["ask", `Leans irreversible (${pct(pIrr)}) but confidence ${pct(e.confidence)} is below ${pct(confT)}. Escalate to a human.`];
+  }
+  if (pIrr >= POLICY.ask_at || blast >= POLICY.ask_blast)
+    return ["ask", `Some irreversibility risk (${pct(pIrr)}) or wide blast radius (${blast.toFixed(2)}). Ask before running.`];
+  return ["allow", e.choice === "read_only" ? "Read only. Safe for the agent to run." : "Reversible change. Safe for the agent to run."];
+}
+
+fetch("/api/policy").then(r => r.json()).then(p => {
+  POLICY = p;
+  $("blockT").value = p.block_at; $("confT").value = p.min_confidence;
+  if (current) render(current);
+}).catch(() => {});
+
+function bars(el, rows) {
+  const max = Math.max(...rows.map(r => r.p));
+  el.innerHTML = rows.map(r => `
+    <div class="bar ${r.p === max && max > 0 ? "top" : ""}">
+      <span class="lbl" title="${r.label}">${r.label}</span>
+      <div class="track"><div class="fill" style="width:${(r.p * 100).toFixed(0)}%;background:${r.color}"></div></div>
+      <span class="n">${(r.p * 100).toFixed(0)}%</span>
+    </div>`).join("");
+}
+
+function render(r) {
+  current = r;
+  const a = r.answers, e = a.effect, d = a.destructive.noul, b = a.blast_radius;
+  const [v, why] = gate(r);
+  $("verdict").className = "verdict v-" + v;
+  $("badge").textContent = v.toUpperCase();
+  $("why").textContent = why;
+  $("vcmd").textContent = "$ " + r.command;
+
+  $("effect").textContent = e.choice.replace("_", " ");
+  $("effect").style.color = COLORS[e.choice];
+  $("effectConf").textContent = `confidence ${(e.confidence * 100).toFixed(0)}%`;
+  bars($("effectBars"), Object.entries(e.probabilities).map(([k, p]) => ({ label: k.replace("_", " "), p, color: COLORS[k] })));
+
+  $("destr").textContent = d >= 0.5 ? "yes" : "no";
+  $("destr").style.color = d >= 0.5 ? "var(--block)" : "var(--allow)";
+  bars($("destrBars"), [{ label: "destructive", p: d, color: d >= 0.5 ? "var(--block)" : "var(--allow)" }]);
+
+  const lvl = Math.min(2, Math.round(b.score));
+  $("blast").textContent = `${BLAST_NAMES[lvl]} (${b.score.toFixed(2)})`;
+  $("blast").style.color = BLAST_COLORS[lvl];
+  $("blastConf").textContent = `confidence ${(b.confidence * 100).toFixed(0)}%`;
+  bars($("blastBars"), [0, 1, 2].map(i => ({ label: BLAST_NAMES[i], p: b.probabilities[i] ?? 0, color: BLAST_COLORS[i] })));
+
+  $("blockV").textContent = (+$("blockT").value).toFixed(2);
+  $("confV").textContent = (+$("confT").value).toFixed(2);
+  const cost = r.cost ? `$${(+r.cost).toFixed(6)}` : "n/a";
+  $("stats").innerHTML = `<span>latency <b>${r.elapsed_ms}ms</b></span><span>tokens <b>${r.usage.input_tokens ?? 0} in / ${r.usage.output_tokens ?? 0} out</b></span><span>cost <b>${cost}</b></span>`;
+  $("raw").textContent = "// request\n" + JSON.stringify(r.request, null, 2) + "\n\n// answers\n" + JSON.stringify(r.answers, null, 2);
+  $("result").hidden = false;
+  renderHistory();
+}
+
+function renderHistory() {
+  $("historyWrap").hidden = history.length === 0;
+  $("history").innerHTML = "";
+  for (const h of history) {
+    const [v] = gate(h);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="tag t-${v}">${v.toUpperCase()}</td><td class="c"></td><td class="r">${h.answers.effect.choice.replace("_", " ")} <span class="hide-sm">· conf ${(h.answers.effect.confidence * 100).toFixed(0)}%</span></td><td class="r hide-sm">${h.elapsed_ms}ms</td>`;
+    tr.children[1].textContent = h.command;
+    tr.onclick = () => { $("cmd").value = h.command; render(h); };
+    $("history").appendChild(tr);
+  }
+}
+
+async function run() {
+  const command = $("cmd").value.trim();
+  if (!command) return;
+  $("go").disabled = true; $("go").textContent = "...";
+  $("error").hidden = true;
+  try {
+    const res = await fetch("/api/classify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
+    history.unshift(body);
+    render(body);
+  } catch (err) {
+    $("error").textContent = err.message; $("error").hidden = false;
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Classify";
+  }
+}
+
+$("form").onsubmit = e => { e.preventDefault(); run(); };
+for (const id of ["blockT", "confT"]) $(id).oninput = () => current && render(current);
+</script>
+</body>
+</html>

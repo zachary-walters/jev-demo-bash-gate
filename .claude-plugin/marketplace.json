@@ -1,0 +1,16 @@
+{
+  "name": "jev-demo-bash-gate",
+  "owner": { "name": "Zach Walters" },
+  "metadata": {
+    "description": "Claude Code plugins that gate agent tool calls with the Jev classifier."
+  },
+  "plugins": [
+    {
+      "name": "jev-gate",
+      "source": "./plugins/jev-gate",
+      "description": "Gates Bash tool calls with the Jev classifier: blocks irreversible commands, asks on uncertain ones, fails closed. Off until JEV_GATE=on.",
+      "version": "0.1.0",
+      "category": "security"
+    }
+  ]
+}
