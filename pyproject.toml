@@ -2,6 +2,7 @@
 name = "jev-bash-gate"
 version = "0.1.0"
 description = "PoC: gate bash commands with the Jev classifier"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

@@ -6,6 +6,7 @@
   "author": {
     "name": "Zach Walters"
   },
+  "license": "MIT",
   "userConfig": {
     "api_key": {
       "type": "string",
